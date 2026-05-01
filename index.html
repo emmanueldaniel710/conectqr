@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes, viewport-fit=cover">
+    <title>⚡ Opay QR · ₦2,000 · 200 Codes</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            min-height: 100vh;
+            background: black;
+            font-family: 'Courier New', monospace;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            position: relative;
+            overflow-x: hidden;
+        }
+        #matrixCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            opacity: 0.6;
+            pointer-events: none;
+        }
+        .public-card {
+            position: relative;
+            z-index: 10;
+            background: rgba(0, 0, 0, 0.85);
+            backdrop-filter: blur(12px);
+            border-radius: 48px;
+            padding: 2rem 1.5rem;
+            max-width: 520px;
+            width: 100%;
+            text-align: center;
+            border: 1px solid #0f0;
+            box-shadow: 0 0 30px rgba(0, 255, 0, 0.3);
+        }
+        .glitch-title {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #0f0;
+            text-shadow: 0 0 5px #0f0;
+            letter-spacing: 3px;
+            margin-bottom: 10px;
+        }
+        .amount-badge {
+            background: #2a2a0a;
+            display: inline-block;
+            padding: 6px 20px;
+            border-radius: 40px;
+            font-size: 1.6rem;
+            font-weight: bold;
+            color: #ffd966;
+            margin: 10px 0;
+            border: 1px solid #ffcc00;
+            text-shadow: 0 0 5px #ffcc00;
+            letter-spacing: 2px;
+        }
+        .qr-container {
+            background: rgba(20, 25, 15, 0.7);
+            padding: 20px;
+            border-radius: 32px;
+            margin: 12px 0;
+            border: 1px solid #3eff3e;
+        }
+        #qrcodeImage {
+            background: white;
+            padding: 12px;
+            border-radius: 28px;
+            width: 220px;
+            height: 220px;
+            display: block;
+            margin: 0 auto;
+        }
+        .scan-hint {
+            color: #adff2f;
+            font-size: 1.2rem;
+            font-weight: bold;
+            margin-top: 18px;
+            animation: pulse 1.4s infinite;
+        }
+        @keyframes pulse {
+            0% { text-shadow: 0 0 2px #0f0; opacity: 0.8; }
+            100% { text-shadow: 0 0 12px #0f0; opacity: 1; }
+        }
+        .manual-pay-area {
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(20, 30, 20, 0.7);
+            border-radius: 32px;
+            border: 1px dashed #3c9e3c;
+            text-align: left;
+        }
+        .manual-pay-area p {
+            color: #c0ffc0;
+            font-size: 0.85rem;
+            margin-bottom: 10px;
+        }
+        .account-details {
+            background: #0a120a;
+            padding: 12px;
+            border-radius: 28px;
+            font-family: monospace;
+            font-size: 1rem;
+            word-break: break-all;
+            color: #0f0;
+            margin: 8px 0;
+        }
+        .copy-btn {
+            background: #1f3a1f;
+            border: 1px solid #2f9e2f;
+            color: #c0ffc0;
+            padding: 8px 16px;
+            border-radius: 40px;
+            cursor: pointer;
+            font-weight: bold;
+            font-family: monospace;
+            transition: 0.2s;
+            width: 100%;
+            margin-top: 5px;
+        }
+        .copy-btn:hover {
+            background: #0f0;
+            color: black;
+        }
+        .telegram-link {
+            display: inline-block;
+            margin-top: 12px;
+            background: #1f3a1f;
+            border: 1px solid #2f9e2f;
+            color: #c0ffc0;
+            padding: 10px 16px;
+            border-radius: 40px;
+            text-decoration: none;
+            font-weight: bold;
+            text-align: center;
+            transition: 0.2s;
+            width: 100%;
+        }
+        .telegram-link:hover {
+            background: #0f0;
+            color: black;
+        }
+        .code-reveal-area {
+            margin-top: 24px;
+            background: #0a120a;
+            border-radius: 60px;
+            padding: 10px;
+            transition: all 0.3s;
+            border: 1px dashed #3c9e3c;
+        }
+        .hidden-code { display: none; }
+        .visible-code { display: block; animation: fadeIn 0.5s; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.9); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        .payment-code {
+            font-size: 1.8rem;
+            font-weight: bold;
+            font-family: monospace;
+            background: black;
+            color: #0f0;
+            padding: 16px;
+            border-radius: 48px;
+            letter-spacing: 6px;
+            border: 2px solid #0f0;
+            word-break: break-all;
+        }
+        .success-msg {
+            color: #aaffaa;
+            font-size: 0.8rem;
+            margin-top: 8px;
+        }
+        .admin-toggle {
+            position: fixed;
+            bottom: 18px;
+            right: 18px;
+            z-index: 20;
+            background: #1e2a1e;
+            border: 1px solid #0f0;
+            color: #0f0;
+            padding: 8px 16px;
+            border-radius: 60px;
+            font-family: monospace;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 0.7rem;
+            backdrop-filter: blur(4px);
+        }
+        .admin-panel {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 90%;
+            max-width: 500px;
+            max-height: 85vh;
+            overflow-y: auto;
+            background: #0c0f0c;
+            border: 2px solid #0f0;
+            border-radius: 32px;
+            padding: 24px;
+            z-index: 100;
+            backdrop-filter: blur(20px);
+            background: rgba(0, 0, 0, 0.95);
+            box-shadow: 0 0 40px rgba(0,255,0,0.4);
+            display: none;
+            font-family: monospace;
+        }
+        .admin-panel h2 { color: #0f0; margin-bottom: 20px; text-align: center; }
+        .admin-panel label { color: #9eff9e; display: block; margin-top: 12px; margin-bottom: 5px; }
+        .admin-panel input, .admin-panel textarea, .admin-panel button {
+            width: 100%;
+            padding: 10px;
+            border-radius: 40px;
+            background: #121212;
+            border: 1px solid #2f9e2f;
+            color: #c0ffc0;
+            font-family: monospace;
+            margin-bottom: 10px;
+        }
+        .admin-panel button { background: #1f3a1f; cursor: pointer; font-weight: bold; }
+        .admin-panel button:hover { background: #0f0; color: black; }
+        .stats { background: #1a2a1a; padding: 12px; border-radius: 24px; margin: 10px 0; text-align: center; }
+        .code-list { max-height: 200px; overflow-y: auto; font-size: 0.7rem; margin-top: 8px; }
+        .close-admin { background: #5a2e2e; margin-top: 15px; }
+        .security-warning { font-size: 0.7rem; color: #ffaa66; text-align: center; margin-top: 12px; border-top: 1px solid #3f6e3f; padding-top: 8px; }
+        @media (max-width: 550px) {
+            .public-card { padding: 1.2rem; }
+            #qrcodeImage { width: 180px; height: 180px; }
+            .glitch-title { font-size: 1.5rem; }
+            .amount-badge { font-size: 1.2rem; }
+            .payment-code { font-size: 1.2rem; letter-spacing: 3px; }
+            .account-details { font-size: 0.85rem; }
+        }
+    </style>
+</head>
+<body>
+<canvas id="matrixCanvas"></canvas>
+
+<div class="public-card">
+    <div class="glitch-title">⟁ $C4N·P4Y ⟁</div>
+    <div class="amount-badge">💸 ₦2,000 ONLY 💸</div>
+    <div class="qr-container">
+        <img id="qrcodeImage" src="" alt="SCAN QR CODE">
+        <div class="scan-hint">🔘 SCAN TO PAY 🔘</div>
+    </div>
+
+    <!-- Manual Opay Transfer Option -->
+    <div class="manual-pay-area">
+        <p><i class="fas fa-mobile-alt"></i> <strong>Can't scan? Pay manually via Opay transfer:</strong></p>
+        <div class="account-details" id="accountDetailsDisplay">
+            Loading...
+        </div>
+        <button id="copyAccountBtn" class="copy-btn"><i class="fas fa-copy"></i> Copy Account Number</button>
+        <div id="telegramLinkContainer" style="margin-top: 12px;"></div>
+        <p style="font-size:0.7rem; margin-top:8px; text-align:center;">After payment, send screenshot via the Telegram link above to receive your code.</p>
+    </div>
+
+    <div id="codeRevealZone" class="code-reveal-area hidden-code">
+        <div style="color:#8bc34a; margin-bottom: 8px;">✅ PAYMENT CONFIRMED</div>
+        <div id="userCodeDisplay" class="payment-code">——————</div>
+        <div class="success-msg">✨ Use this code inside the Connectly chat app ✨</div>
+    </div>
+</div>
+
+<button id="adminTriggerBtn" class="admin-toggle">⚡ ADMIN</button>
+
+<div id="adminPanel" class="admin-panel">
+    <h2>🔐 ADMIN CONTROL</h2>
+    <div id="adminAuthArea">
+        <label>Enter password to edit</label>
+        <input type="password" id="adminPassword" placeholder="password">
+        <button id="unlockAdminBtn">UNLOCK</button>
+    </div>
+    <div id="adminContent" style="display:none;">
+        <hr style="border-color:#2f6e2f; margin: 12px 0;">
+        <h3>📱 RECIPIENT ACCOUNT (Opay)</h3>
+        <label>Account number</label>
+        <input type="text" id="accountNumber" placeholder="e.g., 8036735144" value="8036735144">
+        <label>Account holder name</label>
+        <input type="text" id="accountName" placeholder="Full name" value="Anonly Mous">
+        <button id="updateAccountBtn">💾 UPDATE QR CODE</button>
+
+        <h3 style="margin-top: 20px;">📢 TELEGRAM USERNAME (for screenshot)</h3>
+        <label>Telegram username (without @)</label>
+        <input type="text" id="telegramUsername" placeholder="MaskedFounder" value="MaskedFounder">
+        <button id="updateTelegramBtn">💾 UPDATE TELEGRAM LINK</button>
+
+        <h3 style="margin-top: 20px;">🎫 200 UNIQUE CODES MANAGEMENT</h3>
+        <div class="stats">
+            <span id="codesRemaining">200</span> codes remaining / 
+            <span id="codesUsed">0</span> used
+        </div>
+        <button id="resetCodesBtn">⟳ RESET / GENERATE 200 NEW CODES</button>
+        <button id="releaseCodeBtn" style="background:#2c6e2c;">💸 CONFIRM PAYMENT & RELEASE CODE</button>
+        <div style="font-size: 0.7rem; margin-top: 8px;">⬇️ Last released code will appear on public page</div>
+        <div class="code-list" id="adminCodeLog">(click release to give code to user)</div>
+        <button id="closeAdminBtn" class="close-admin">✖ CLOSE ADMIN</button>
+        <div class="security-warning">
+            ⚠️ Admin password: same as your Connectly master code.
+        </div>
+    </div>
+</div>
+
+<script>
+    (function(){
+        // Matrix background
+        const canvas = document.getElementById('matrixCanvas');
+        const ctx = canvas.getContext('2d');
+        let width, height, columns, drops;
+        const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@#$%&*+-/|\\[]{}";
+        function resizeCanvas() {
+            width = window.innerWidth;
+            height = window.innerHeight;
+            canvas.width = width;
+            canvas.height = height;
+            columns = Math.floor(width / 22);
+            drops = [];
+            for (let i = 0; i < columns; i++) drops[i] = Math.random() * -100;
+        }
+        function drawMatrix() {
+            ctx.fillStyle = "rgba(0, 0, 0, 0.05)";
+            ctx.fillRect(0, 0, width, height);
+            ctx.fillStyle = "#0f0";
+            ctx.font = "bold 18px monospace";
+            for (let i = 0; i < drops.length; i++) {
+                const text = chars[Math.floor(Math.random() * chars.length)];
+                const x = i * 22;
+                const y = drops[i] * 20;
+                ctx.fillText(text, x, y);
+                if (y > height && Math.random() > 0.975) drops[i] = 0;
+                drops[i]++;
+            }
+            requestAnimationFrame(drawMatrix);
+        }
+        window.addEventListener('resize', () => { resizeCanvas(); });
+        resizeCanvas();
+        drawMatrix();
+
+        const ADMIN_PASSWORD = "Xk9#mP2$qL5@nR7&vB3!zC8^yF1?jH6";
+        
+        // Account & Telegram
+        const ACC_STORAGE_KEY = 'opay_recipient_account_qr';
+        const DEFAULT_ACCOUNT = { number: "8036735144", name: "Anonly Mous", bank: "Opay" };
+        function loadRecipientAccount() {
+            const stored = localStorage.getItem(ACC_STORAGE_KEY);
+            if (stored) {
+                try { return JSON.parse(stored); } catch(e) {}
+            }
+            return { ...DEFAULT_ACCOUNT };
+        }
+        function saveRecipientAccount(account) {
+            localStorage.setItem(ACC_STORAGE_KEY, JSON.stringify(account));
+        }
+        
+        const TELEGRAM_STORAGE_KEY = 'telegram_username_qr';
+        const DEFAULT_TELEGRAM = "MaskedFounder";
+        function loadTelegramUsername() {
+            const stored = localStorage.getItem(TELEGRAM_STORAGE_KEY);
+            return stored ? stored : DEFAULT_TELEGRAM;
+        }
+        function saveTelegramUsername(username) {
+            localStorage.setItem(TELEGRAM_STORAGE_KEY, username);
+        }
+        
+        function getQRText() {
+            const acc = loadRecipientAccount();
+            const tg = loadTelegramUsername();
+            return `💸 PAY ₦2,000 VIA OPAY 💸\n\nBank: ${acc.bank}\nAccount: ${acc.number}\nName: ${acc.name}\nAmount: ₦2,000\n\n📌 AFTER PAYMENT:\nSend screenshot to Telegram:\nhttps://t.me/${tg}\n\nYou will receive a unique 8-digit code.`;
+        }
+        
+        function updateTelegramLinkDisplay() {
+            const tg = loadTelegramUsername();
+            const linkContainer = document.getElementById('telegramLinkContainer');
+            if (linkContainer) {
+                linkContainer.innerHTML = `<a href="https://t.me/${tg}" target="_blank" class="telegram-link"><i class="fab fa-telegram-plane"></i> Send Screenshot on Telegram (@${tg})</a>`;
+            }
+        }
+        
+        function updateQRCode() {
+            const qrText = getQRText();
+            const qrUrl = `https://quickchart.io/qr?text=${encodeURIComponent(qrText)}&size=300&margin=2&ecLevel=H`;
+            document.getElementById('qrcodeImage').src = qrUrl;
+            
+            // Update manual payment display
+            const acc = loadRecipientAccount();
+            const displayDiv = document.getElementById('accountDetailsDisplay');
+            if (displayDiv) {
+                displayDiv.innerHTML = `
+                    <i class="fas fa-university"></i> Bank: ${acc.bank}<br>
+                    <i class="fas fa-user"></i> Account Name: ${acc.name}<br>
+                    <i class="fas fa-hashtag"></i> Account Number: <strong id="accNumber">${acc.number}</strong><br>
+                    <i class="fas fa-money-bill"></i> Amount: ₦2,000
+                `;
+            }
+            updateTelegramLinkDisplay();
+        }
+        
+        // Copy account number
+        const copyBtn = document.getElementById('copyAccountBtn');
+        if (copyBtn) {
+            copyBtn.addEventListener('click', () => {
+                const acc = loadRecipientAccount();
+                navigator.clipboard.writeText(acc.number).then(() => {
+                    alert("Account number copied: " + acc.number);
+                }).catch(() => {
+                    alert("Could not copy. Please copy manually: " + acc.number);
+                });
+            });
+        }
+        
+        // 200 Codes System (same as chat app)
+        const CODES_STORAGE_KEY = 'p2p_200_codes_pool_qr';
+        function generateFreshCodePool() {
+            const codes = [];
+            const charsPool = "ABCDEFGHJKLMNPQRSTUVWXYZ0123456789";
+            while(codes.length < 200) {
+                let code = "";
+                for(let i=0; i<8; i++) code += charsPool[Math.floor(Math.random() * charsPool.length)];
+                if(!codes.some(c => c.code === code)) codes.push({ code: code, used: false });
+            }
+            return codes;
+        }
+        function loadCodes() {
+            const stored = localStorage.getItem(CODES_STORAGE_KEY);
+            if (stored) {
+                try {
+                    const parsed = JSON.parse(stored);
+                    if (Array.isArray(parsed) && parsed.length === 200) return parsed;
+                } catch(e) {}
+            }
+            return generateFreshCodePool();
+        }
+        function saveCodes(codesArray) { localStorage.setItem(CODES_STORAGE_KEY, JSON.stringify(codesArray)); }
+        function popNextUnusedCode() {
+            const codes = loadCodes();
+            const index = codes.findIndex(c => !c.used);
+            if (index === -1) return null;
+            codes[index].used = true;
+            saveCodes(codes);
+            return codes[index].code;
+        }
+        function resetAllCodes() {
+            const fresh = generateFreshCodePool();
+            saveCodes(fresh);
+            updateAdminStats();
+            return fresh;
+        }
+        function updateAdminStats() {
+            const codes = loadCodes();
+            const used = codes.filter(c => c.used).length;
+            const remaining = 200 - used;
+            document.getElementById('codesRemaining').innerText = remaining;
+            document.getElementById('codesUsed').innerText = used;
+            const logDiv = document.getElementById('adminCodeLog');
+            if(logDiv) logDiv.innerHTML = `<strong>📋 Code status:</strong> ${used} used / ${remaining} left.`;
+        }
+        function releaseCodeToUser() {
+            const nextCode = popNextUnusedCode();
+            if (!nextCode) {
+                alert("⚠️ No more codes left! Reset codes to generate 200 fresh ones.");
+                return false;
+            }
+            const revealZone = document.getElementById('codeRevealZone');
+            document.getElementById('userCodeDisplay').innerText = nextCode;
+            revealZone.classList.remove('hidden-code');
+            revealZone.classList.add('visible-code');
+            updateAdminStats();
+            const logDiv = document.getElementById('adminCodeLog');
+            logDiv.innerHTML = `<strong>✅ Last released:</strong> ${nextCode}<br>Remaining: ${document.getElementById('codesRemaining').innerText}`;
+            return true;
+        }
+        
+        // Admin UI
+        let isAdminUnlocked = false;
+        function showAdminContent(show) {
+            document.getElementById('adminContent').style.display = show ? 'block' : 'none';
+            document.getElementById('adminAuthArea').style.display = show ? 'none' : 'block';
+        }
+        function loadAdminFormData() {
+            const acc = loadRecipientAccount();
+            document.getElementById('accountNumber').value = acc.number;
+            document.getElementById('accountName').value = acc.name;
+            document.getElementById('telegramUsername').value = loadTelegramUsername();
+            updateAdminStats();
+        }
+        function unlockAdmin() {
+            if(document.getElementById('adminPassword').value === ADMIN_PASSWORD) {
+                isAdminUnlocked = true;
+                showAdminContent(true);
+                loadAdminFormData();
+            } else {
+                alert("❌ Wrong password!");
+                document.getElementById('adminPassword').value = "";
+            }
+        }
+        function updateRecipientFromAdmin() {
+            const newNumber = document.getElementById('accountNumber').value.trim();
+            const newName = document.getElementById('accountName').value.trim();
+            if(!newNumber) { alert("Account number cannot be empty"); return; }
+            saveRecipientAccount({ number: newNumber, name: newName || "Anonly Mous", bank: "Opay" });
+            updateQRCode();
+            alert("✅ Recipient account updated. QR code changed.");
+        }
+        function updateTelegramFromAdmin() {
+            let username = document.getElementById('telegramUsername').value.trim();
+            if(!username) { alert("Telegram username cannot be empty"); return; }
+            saveTelegramUsername(username);
+            updateQRCode();
+            alert("✅ Telegram contact updated. QR code changed.");
+        }
+        function adminReleaseCode() {
+            if(!isAdminUnlocked) { alert("Admin not unlocked"); return; }
+            releaseCodeToUser();
+        }
+        function resetCodesAdmin() {
+            if(!isAdminUnlocked) return;
+            resetAllCodes();
+            alert("✅ 200 fresh codes generated! All unused.");
+            updateAdminStats();
+        }
+        
+        function init() {
+            updateQRCode();
+            const zone = document.getElementById('codeRevealZone');
+            zone.classList.add('hidden-code');
+            zone.classList.remove('visible-code');
+            
+            document.getElementById('adminTriggerBtn').onclick = () => {
+                document.getElementById('adminPanel').style.display = 'block';
+                if(!isAdminUnlocked) showAdminContent(false);
+                else { showAdminContent(true); loadAdminFormData(); }
+            };
+            document.getElementById('unlockAdminBtn').onclick = unlockAdmin;
+            document.getElementById('updateAccountBtn').onclick = updateRecipientFromAdmin;
+            document.getElementById('updateTelegramBtn').onclick = updateTelegramFromAdmin;
+            document.getElementById('releaseCodeBtn').onclick = adminReleaseCode;
+            document.getElementById('resetCodesBtn').onclick = resetCodesAdmin;
+            document.getElementById('closeAdminBtn').onclick = () => { document.getElementById('adminPanel').style.display = 'none'; };
+        }
+        init();
+    })();
+</script>
+</body>
+</html>
